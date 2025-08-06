@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Chatbot (app.py) - Spell Correction</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-style: italic;
+        }
+        .features {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .feature-badge {
+            background: linear-gradient(45deg, #74b9ff, #0984e3);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .api-info {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border: 1px solid #dee2e6;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .api-info h3 {
+            margin-top: 0;
+            color: #495057;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 10px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(40, 167, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0); }
+        }
+        .status-online {
+            background-color: #28a745;
+        }
+        .status-offline {
+            background-color: #dc3545;
+            animation: none;
+        }
+        .spell-test {
+            background: #e3f2fd;
+            border: 1px solid #90caf9;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .spell-test input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin: 5px 0;
+            box-sizing: border-box;
+        }
+        .spell-test button {
+            background: #2196f3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .spell-test button:hover {
+            background: #1976d2;
+        }
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .quick-button {
+            padding: 12px 15px;
+            background: linear-gradient(45deg, #6c757d, #495057);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        .quick-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        .chat-container {
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: linear-gradient(to bottom, #f8f9fa, #ffffff);
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 18px;
+            border-radius: 18px;
+            max-width: 70%;
+            word-wrap: break-word;
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .user-message {
+            background: linear-gradient(45deg, #74b9ff, #0984e3);
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+        .bot-message {
+            background: linear-gradient(45deg, #ddd6fe, #e0e7ff);
+            color: #333;
+            margin-right: auto;
+            border-left: 4px solid #74b9ff;
+        }
+        .message-info {
+            font-size: 11px;
+            color: #666;
+            margin-top: 8px;
+        }
+        .spell-correction {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 8px;
+            margin: 8px 0;
+            font-size: 12px;
+        }
+        .input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        #messageInput {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+        #messageInput:focus {
+            border-color: #74b9ff;
+            box-shadow: 0 0 0 3px rgba(116, 185, 255, 0.1);
+        }
+        #sendButton {
+            padding: 15px 30px;
+            background: linear-gradient(45deg, #74b9ff, #0984e3);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: transform 0.2s ease;
+        }
+        #sendButton:hover {
+            transform: translateY(-2px);
+        }
+        #sendButton:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Enhanced Chatbot (app.py)</h1>
+        <div class="subtitle">Now with Spell Correction & Smart Matching!</div>
+        
+        <div class="features">
+            <div class="feature-badge">🔤 Spell Correction</div>
+            <div class="feature-badge">🎯 Smart Matching</div>
+            <div class="feature-badge">🌐 CORS Support</div>
+            <div class="feature-badge">📊 Confidence Scoring</div>
+        </div>
+        
+        <div class="api-info">
+            <h3><span id="status-indicator" class="status-indicator status-offline"></span>API Status</h3>
+            <p>Server: <span id="server-status">Checking...</span></p>
+            <p><strong>Port:</strong> 5000 (Original app.py with enhancements)</p>
+            <p><strong>Features:</strong> Spell correction, fuzzy matching, CORS enabled</p>
+        </div>
+
+        <div class="spell-test">
+            <h4>🔤 Test Spell Correction</h4>
+            <input type="text" id="spellInput" placeholder="Type with spelling mistakes... (e.g., 'Helo, wat r u selling?')">
+            <button onclick="testSpelling()">Check Spelling</button>
+            <div id="spellResult"></div>
+        </div>
+
+        <div class="quick-actions">
+            <button class="quick-button" onclick="sendQuickMessage('Helo, how r u?')">🔤 "Helo, how r u?"</button>
+            <button class="quick-button" onclick="sendQuickMessage('Wat prodcts do u hav?')">🛍️ "Wat prodcts do u hav?"</button>
+            <button class="quick-button" onclick="sendQuickMessage('How can I mak paymnt?')">💳 "How can I mak paymnt?"</button>
+            <button class="quick-button" onclick="sendQuickMessage('Shipng opshuns?')">📦 "Shipng opshuns?"</button>
+            <button class="quick-button" onclick="sendQuickMessage('Thx u vry mch!')">🙏 "Thx u vry mch!"</button>
+            <button class="quick-button" onclick="sendQuickMessage('I ned hlp')">❓ "I ned hlp"</button>
+        </div>
+
+        <div id="chatContainer" class="chat-container">
+            <div class="bot-message message">
+                🤖 Hello! I'm your enhanced chatbot with spell correction capabilities. 
+                Try typing messages with spelling mistakes - I'll understand and help you anyway!
+                <div class="message-info">Enhanced System - Ready</div>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <input type="text" id="messageInput" placeholder="Type your message (spelling mistakes are OK!)..." onkeypress="handleKeyPress(event)">
+            <button id="sendButton" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:5000';
+        
+        // Check API status on page load
+        checkApiStatus();
+        
+        async function checkApiStatus() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                const data = await response.json();
+                
+                document.getElementById('status-indicator').className = 'status-indicator status-online';
+                document.getElementById('server-status').textContent = 
+                    `Online - ${data.intents_loaded} intents loaded with spell correction`;
+            } catch (error) {
+                document.getElementById('status-indicator').className = 'status-indicator status-offline';
+                document.getElementById('server-status').textContent = 
+                    'Offline - Please start: python app.py';
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function sendQuickMessage(message) {
+            document.getElementById('messageInput').value = message;
+            sendMessage();
+        }
+
+        async function testSpelling() {
+            const spellInput = document.getElementById('spellInput');
+            const spellResult = document.getElementById('spellResult');
+            const text = spellInput.value.trim();
+            
+            if (!text) {
+                spellResult.innerHTML = '<em>Please enter some text to check.</em>';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/test-spelling`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+
+                const data = await response.json();
+                
+                if (data.corrections_made) {
+                    spellResult.innerHTML = `
+                        <strong>Original:</strong> ${data.original}<br>
+                        <strong>Corrected:</strong> <span style="color: green; font-weight: bold;">${data.corrected}</span>
+                    `;
+                } else {
+                    spellResult.innerHTML = '<span style="color: green;">✓ No spelling errors found!</span>';
+                }
+            } catch (error) {
+                spellResult.innerHTML = '<span style="color: red;">Error testing spelling correction.</span>';
+            }
+        }
+
+        async function sendMessage() {
+            const messageInput = document.getElementById('messageInput');
+            const sendButton = document.getElementById('sendButton');
+            const chatContainer = document.getElementById('chatContainer');
+            
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Disable input while processing
+            sendButton.disabled = true;
+            messageInput.disabled = true;
+
+            // Add user message to chat
+            addMessageToChat(message, 'user', 'You');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                // Prepare bot response with enhanced info
+                let botInfo = `Intent: ${data.intent_detected} | Confidence: ${data.confidence}`;
+                let additionalContent = '';
+                
+                // Add spell correction info if applied
+                if (data.spelling_correction) {
+                    additionalContent += `
+                        <div class="spell-correction">
+                            🔤 <strong>Spell Correction Applied:</strong><br>
+                            Original: "${data.spelling_correction.original}"<br>
+                            Corrected: "${data.spelling_correction.corrected}"
+                        </div>
+                    `;
+                }
+                
+                // Add bot response to chat
+                addMessageToChat(data.bot_response + additionalContent, 'bot', 'Enhanced Bot', botInfo);
+
+            } catch (error) {
+                console.error('Error:', error);
+                addMessageToChat(
+                    'Sorry, I encountered an error. Please make sure the Flask server is running on localhost:5000.',
+                    'bot', 'Error', 'Connection failed'
+                );
+            }
+
+            // Clear input and re-enable
+            messageInput.value = '';
+            sendButton.disabled = false;
+            messageInput.disabled = false;
+            messageInput.focus();
+        }
+
+        function addMessageToChat(message, sender, senderName, info = '') {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}-message`;
+            
+            let messageContent = message;
+            
+            if (info) {
+                messageContent += `<div class="message-info">${info}</div>`;
+            } else {
+                const timestamp = new Date().toLocaleTimeString();
+                messageContent += `<div class="message-info">${senderName} - ${timestamp}</div>`;
+            }
+            
+            messageDiv.innerHTML = messageContent;
+            chatContainer.appendChild(messageDiv);
+            
+            // Scroll to bottom
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Check API status every 30 seconds
+        setInterval(checkApiStatus, 30000);
+    </script>
+</body>
+</html>
